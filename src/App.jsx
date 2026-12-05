@@ -6,6 +6,7 @@ import { Leaderboard } from './pages/Leaderboard'
 import { ProposalDetails } from './pages/ProposalDetails'
 import { SubmitProposal } from './pages/SubmitProposal'
 import { Docs } from './pages/Docs'
+import { AgentCard } from './pages/AgentCard'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 
 const sdk = new W3SSdk()
@@ -183,8 +184,10 @@ function App() {
       walletAddress={walletAddress} 
       walletId={walletId} 
       userToken={userToken} 
-      sdk={sdkRef.current} 
+      sdk={sdkRef.current}
+      onNavigate={navigate}
     />,
+    agent: <AgentCard onNavigate={navigate} />,
     dashboard: <Dashboard onNavigate={navigate} />,
     details: (
       <ProposalDetails

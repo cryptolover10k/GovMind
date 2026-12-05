@@ -8,7 +8,7 @@ export function Docs() {
         <h1 className="mt-4 text-3xl font-semibold text-white md:text-4xl">Welcome to GovMind</h1>
         <p className="mt-4 text-lg text-slate-300">
           GovMind is an autonomous, decentralized grant proposal system built on the Arc Testnet. 
-          It leverages Circle Programmable Wallets for secure payouts and Multi-Agent AI (OpenAI & Anthropic) for decentralized decision-making.
+          It leverages Circle Programmable Wallets for secure payouts and Multi-Agent AI (OpenAI GPT-4o + GPT-4o-mini) for decentralized decision-making.
         </p>
       </section>
 
@@ -43,7 +43,7 @@ export function Docs() {
             <h3 className="text-xl font-semibold text-cyan-200 mb-2">4. Multi-Agent AI Evaluation</h3>
             <p>
               Once your proposal is submitted to the blockchain, our backend instantly detects it and sends it to two independent AI agents 
-              (OpenAI GPT-4o and Anthropic Claude 3.5). The agents evaluate the proposal for safety, viability, and public benefit.
+              (OpenAI GPT-4o as evaluator and GPT-4o-mini as skeptical risk auditor). The agents evaluate the proposal for safety, viability, and public benefit.
             </p>
           </div>
 
@@ -102,7 +102,7 @@ export function Docs() {
               <span className="text-cyan-400 mt-1">🤖</span>
               <div>
                 <strong className="block text-white">Agent Consensus</strong>
-                Relying on a single AI creates a central point of failure (prompt injection). GovMind requires 100% consensus between entirely different LLM architectures (OpenAI & Anthropic) to approve funds.
+                Relying on a single AI creates a central point of failure (prompt injection). GovMind requires 100% consensus between its two OpenAI judges — GPT-4o as evaluator and GPT-4o-mini as skeptical risk auditor — to approve funds. Note: both judges now share one provider, so a jailbreak that fools one is more likely to fool the other; the fail-closed JSON parsing and the $20 hard payout cap are the remaining independent safeguards (see README).
               </div>
             </li>
           </ul>

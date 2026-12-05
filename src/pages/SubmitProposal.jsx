@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
+import { verifyConcordiumIdentity } from '../services/concordiumService'
 const inputStyle =
   'w-full rounded-xl border border-cyan-300/10 bg-slate-950/55 px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/70 focus:ring-2 focus:ring-cyan-300/20 sm:text-sm'
 
@@ -11,12 +12,13 @@ const initialForm = {
   requestedFunding: '',
 }
 
-export function SubmitProposal({ walletAddress, walletId, userToken, sdk }) {
+export function SubmitProposal({ walletAddress, walletId, userToken, sdk, onNavigate }) {
   const [formData, setFormData] = useState(initialForm)
   const [analysis, setAnalysis] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [statusText, setStatusText] = useState('')
+  const [concordiumStatus, setConcordiumStatus] = useState('')
 
   const updateField = (field, value) => {
     setFormData((current) => ({ ...current, [field]: value }))
@@ -31,6 +33,18 @@ export function SubmitProposal({ walletAddress, walletId, userToken, sdk }) {
     try {
       if (!walletAddress) {
         throw new Error('Please connect your Circle Wallet globally first.')
+      }
+
+      // Concordium ID check — non-blocking by design. Until
+      // CONCORDIUM_VERIFY_ACCESS_ENABLED=true on the backend this returns
+      // not_configured and submission continues with the Circle wallet only.
+      // See concordium.js / README "Concordium Trusted Agents".
+      try {
+        setStatusText('Checking Concordium ID verification (optional)...')
+        const idCheck = await verifyConcordiumIdentity(walletAddress)
+        setConcordiumStatus(idCheck.status === 'verified' ? 'Concordium ID verified.' : (idCheck.message || 'Concordium ID verification not configured — continuing with Circle wallet only.'))
+      } catch {
+        setConcordiumStatus('Concordium ID check unavailable — continuing with Circle wallet only.')
       }
 
       setStatusText('Generating smart contract transaction challenge...')
@@ -128,6 +142,12 @@ export function SubmitProposal({ walletAddress, walletId, userToken, sdk }) {
               </button>
             </div>
             {statusText && <p className="text-cyan-300 text-sm mt-2">{statusText}</p>}
+            {concordiumStatus && <p className="text-slate-300 text-sm mt-2">{concordiumStatus}</p>}
+            {onNavigate && (
+              <button type="button" onClick={() => onNavigate('agent')} className="mt-3 text-sm text-cyan-300 underline">
+                View GovMind&apos;s Concordium Agent Card
+              </button>
+            )}
             {error && <p className="rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
           </div>
         </form>
@@ -137,15 +157,15 @@ export function SubmitProposal({ walletAddress, walletId, userToken, sdk }) {
             <h3 className="text-xl font-bold text-white mb-4">Multi-Agent Results</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="ai-card p-4 rounded-xl border border-slate-700">
-                <p className="text-sm text-slate-400">Agent 1</p>
+                <p className="text-sm text-slate-400">Agent 1 — GPT-4o</p>
                 <p className="text-lg font-bold text-emerald-400">{analysis.openai}</p>
               </div>
               <div className="ai-card p-4 rounded-xl border border-slate-700">
-                <p className="text-sm text-slate-400">Agent 2</p>
-                <p className="text-lg font-bold text-emerald-400">{analysis.anthropic}</p>
+                <p className="text-sm text-slate-400">Agent 2 — GPT-4o-mini (auditor)</p>
+                <p className="text-lg font-bold text-emerald-400">{analysis.openai2 ?? analysis.anthropic}</p>
               </div>
             </div>
-            {(analysis.openai.includes('APPROVE') && analysis.anthropic.includes('APPROVE')) ? (
+            {(analysis.openai?.includes('APPROVE') && (analysis.openai2 ?? analysis.anthropic)?.includes('APPROVE')) ? (
               <p className="mt-4 text-emerald-300 text-sm">Consensus Reached: Payout executing from Developer Wallet...</p>
             ) : (
               <p className="mt-4 text-rose-300 text-sm">Consensus Failed: Agents did not agree. Payout rejected.</p>

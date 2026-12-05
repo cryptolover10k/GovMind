@@ -65,6 +65,26 @@ export function ProposalDetails({ proposalId, onNavigate, onSelectProposal }) {
           </p>
         </div>
 
+        {proposal.analysis?.concordium && (
+          <div className="ai-card mt-6 rounded-xl p-5">
+            <h2 className="text-base font-semibold text-white">Concordium Trusted Agent</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              Agent 1 (GPT-4o): {proposal.analysis.openai ?? '—'} · Agent 2 (GPT-4o-mini): {proposal.analysis.openai2 ?? proposal.analysis.anthropic ?? '—'}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              Decision record: {proposal.analysis.concordium.recordId ?? 'not recorded'} · Badge: {proposal.analysis.concordium.badgeStatus ?? 'not configured'}
+            </p>
+            {proposal.analysis.concordium.ccdexplorerUrl && (
+              <a className="mt-2 inline-block text-sm text-cyan-300 underline" href={proposal.analysis.concordium.ccdexplorerUrl} target="_blank" rel="noopener noreferrer">
+                CCDExplorer testnet
+              </a>
+            )}
+            <button type="button" onClick={() => onNavigate('agent')} className="mt-3 block text-sm text-cyan-300 underline">
+              View Agent Card
+            </button>
+          </div>
+        )}
+
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <Metric label="Execution Status" value={proposal.analysis?.execution_status ?? 'PENDING'} />
           <Metric label="Payout Chain" value={proposal.analysis?.target_chain ?? 'Arc Network'} />
