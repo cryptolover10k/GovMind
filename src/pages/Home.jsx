@@ -104,7 +104,7 @@ export function Home({ onNavigate }) {
         <article className="ai-panel rounded-2xl p-5">
           <h2 className="mb-3 text-base font-semibold text-white">Multi-Agent AI Brain</h2>
           <p className="text-sm leading-6 text-slate-400">
-            A multi-agent consensus system (OpenAI + Anthropic) researches the applicant's history and ensures proposals meet the DAO's constitution.
+            A multi-agent consensus system (OpenAI GPT-4o + GPT-4o-mini) researches the applicant's history and ensures proposals meet the DAO's constitution.
           </p>
         </article>
         <article className="ai-panel rounded-2xl p-5">

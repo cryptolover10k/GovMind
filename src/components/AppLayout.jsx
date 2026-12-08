@@ -8,6 +8,7 @@ const navItems = [
   { id: 'details', label: 'Proposal Details' },
   { id: 'leaderboard', label: 'Leaderboard' },
   { id: 'docs', label: 'Docs' },
+  { id: 'agent', label: 'Agent Card' },
 ]
 
 export function AppLayout({
