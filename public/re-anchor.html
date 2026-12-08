@@ -21,14 +21,6 @@
   a { color: #7fb3ff; }
   .hidden { display: none; }
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "@concordium/web-sdk": "https://cdn.jsdelivr.net/npm/@concordium/web-sdk@12.1.0/+esm",
-    "@concordium/browser-wallet-api-helpers": "https://cdn.jsdelivr.net/npm/@concordium/browser-wallet-api-helpers@3.3.0/+esm"
-  }
-}
-</script>
 </head>
 <body>
 <main>
@@ -79,105 +71,6 @@
   </section>
 </main>
 
-<script type="module">
-const OWNER = '3gHvL9aScRwDAQyj27mBdQESDdyrMj5Qv8LdUwmsqtiS9V4Y3N';
-const BADGE = 'JyP9YByj6V5cPwGo5ED18';
-const CARD_URL = 'https://govmind-gg3h.onrender.com/.well-known/agent-card.json';
-const MCP = 'https://agent-registry-mcp.concordium.com';
-
-const $ = (id) => document.getElementById(id);
-const show = (el, msg) => { el.textContent = msg; el.classList.remove('hidden'); };
-const hide = (el) => el.classList.add('hidden');
-
-let provider = null;
-let account = null;
-let sdk = null;
-let payload = null; // { parameter_json, parameter_hex, suggested_energy, ... }
-let txHash = null;
-
-function hex(buf) {
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-$('connectBtn').addEventListener('click', async () => {
-  hide($('walletError'));
-  try {
-    const helpers = await import('@concordium/browser-wallet-api-helpers');
-    sdk = await import('@concordium/web-sdk');
-    provider = await helpers.detectConcordiumProvider();
-    if (!provider) throw new Error('No Concordium wallet found.');
-    account = await provider.connect();
-    if (account !== OWNER) {
-      $('connected').textContent = account;
-      throw new Error('Connected account ' + account + ' is not the GovMind owner account ' + OWNER + '. Switch accounts in the wallet and try again.');
-    }
-    $('connected').textContent = account;
-    $('fetchBtn').disabled = false;
-  } catch (e) {
-    show($('walletError'), 'No Concordium wallet found. This page needs the Concordium Browser Wallet extension in desktop Chrome. Install the Concordium Wallet extension, switch it to testnet, then reload this page. Error: ' + (e && e.message ? e.message : String(e)));
-  }
-});
-
-$('fetchBtn').addEventListener('click', async () => {
-  hide($('fetchError'));
-  $('fetchBtn').disabled = true;
-  try {
-    const cardRes = await fetch(CARD_URL);
-    if (!cardRes.ok) throw new Error('Failed to fetch Agent Card: HTTP ' + cardRes.status);
-    const cardBytes = new Uint8Array(await cardRes.arrayBuffer());
-    const hashBuf = await crypto.subtle.digest('SHA-256', cardBytes);
-    const newHash = hex(hashBuf);
-    $('newHash').textContent = newHash;
-    const url = MCP + '/v1/build-set-agent-uri/' + BADGE + '?network=testnet&metadata_hash_hex=' + newHash + '&sender=' + OWNER;
-    const payloadRes = await fetch(url);
-    if (!payloadRes.ok) throw new Error('Failed to build payload from MCP: HTTP ' + payloadRes.status + ' ' + (await payloadRes.text()));
-    payload = await payloadRes.json();
-    $('paramHex').textContent = payload.parameter_hex || '(none returned)';
-    $('payloadJson').textContent = JSON.stringify(payload, null, 2);
-    $('signBtn').disabled = false;
-  } catch (e) {
-    show($('fetchError'), 'Could not build the payload: ' + (e && e.message ? e.message : String(e)));
-  } finally {
-    $('fetchBtn').disabled = false;
-  }
-});
-
-$('signBtn').addEventListener('click', async () => {
-  hide($('signError')); hide($('signOk'));
-  $('signBtn').disabled = true;
-  try {
-    if (!provider || !account || !payload) throw new Error('Connect your wallet and fetch the payload first.');
-    const tx = await provider.sendTransaction(
-      account,
-      sdk.AccountTransactionType.Update,
-      {
-        amount: sdk.CcdAmount.fromMicroCcd(0n),
-        address: sdk.ContractAddress.create(12802, 0),
-        receiveName: sdk.ReceiveName.fromString('CIS-8004.setAgentURI'),
-        maxContractExecutionEnergy: sdk.Energy.create(30000n),
-      },
-      payload.parameter_json
-    );
-    txHash = typeof tx === 'string' ? tx : String(tx);
-    const link = 'https://ccdexplorer.io/testnet/transaction/' + txHash;
-    $('signOk').innerHTML = '';
-    $('signOk').appendChild(document.createTextNode('Sent! Transaction hash: ' + txHash + '  '));
-    const a = document.createElement('a');
-    a.href = link; a.textContent = 'View on CCDExplorer'; a.target = '_blank'; a.rel = 'noopener';
-    $('signOk').appendChild(a);
-    $('signOk').appendChild(document.createTextNode('  Please send this hash to Muse.'));
-    $('signOk').classList.remove('hidden');
-    $('copyHashBtn').classList.remove('hidden');
-  } catch (e) {
-    show($('signError'), 'The wallet did not send the transaction: ' + (e && e.message ? e.message : String(e)) + '. Please send Muse this exact error, together with the payload below.');
-  } finally {
-    $('signBtn').disabled = false;
-  }
-});
-
-$('copyHashBtn').addEventListener('click', async () => {
-  if (txHash) { try { await navigator.clipboard.writeText(txHash); } catch { /* clipboard unavailable */ } }
-});
-</script>
+<script src="./re-anchor.bundle.js" defer></script>
 </body>
 </html>
