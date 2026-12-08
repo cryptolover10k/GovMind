@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re-anchor GovMind's Agent Card — Concordium testnet</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b1220; color: #e6edf3; margin: 0; padding: 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p { color: #9fb0c3; line-height: 1.5; }
+  .warn { background: #3a2b00; border: 1px solid #b58900; color: #ffd866; padding: 12px 16px; border-radius: 10px; margin: 16px 0; }
+  .card { background: #111a2e; border: 1px solid #22314f; border-radius: 12px; padding: 20px; margin: 16px 0; }
+  .error { background: #3d1111; border: 1px solid #c0392b; color: #ffb3ab; padding: 12px 16px; border-radius: 10px; margin: 12px 0; white-space: pre-wrap; word-break: break-word; }
+  .ok { background: #0e2e1a; border: 1px solid #2e7d32; color: #a5d6a7; padding: 12px 16px; border-radius: 10px; margin: 12px 0; word-break: break-all; }
+  button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 16px; cursor: pointer; margin: 6px 6px 6px 0; }
+  button:disabled { background: #334155; cursor: not-allowed; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+  dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 12px 0; }
+  dt { color: #9fb0c3; } dd { margin: 0; word-break: break-all; }
+  a { color: #7fb3ff; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Re-anchor GovMind&rsquo;s Agent Card</h1>
+  <p>GovMind&rsquo;s Agent Card changed after Agent <strong>#2020</strong> was registered, so the hash stored on-chain no longer matches the live card. This page fetches the live card, hashes it, and asks your Concordium wallet to sign one <strong>setAgentURI</strong> update that stores the new hash. Nothing is sent until you approve it in the wallet.</p>
+  <div class="warn"><strong>Temporary page.</strong> This page exists only to re-anchor the card. It will be removed from GovMind after the re-anchor. Do not link to it from the hackathon submission.</div>
+  <div class="warn">Concordium <strong>testnet</strong> only &mdash; desktop Chrome with the Concordium Browser Wallet extension. The extension does not work in a phone browser or inside the Muse app preview.</div>
+
+  <section class="card">
+    <h2>1. Connect your wallet</h2>
+    <p>Only the GovMind owner account can re-anchor the agent. Any other account will be refused.</p>
+    <div id="walletError" class="error hidden"></div>
+    <p>Expected owner account:<br><code id="owner">3gHvL9aScRwDAQyj27mBdQESDdyrMj5Qv8LdUwmsqtiS9V4Y3N</code></p>
+    <p>Connected account: <code id="connected">not connected</code></p>
+    <button id="connectBtn" type="button">Connect wallet</button>
+  </section>
+
+  <section class="card">
+    <h2>2. Fetch card &amp; build payload</h2>
+    <p>Fetches the live Agent Card, computes its SHA-256 in your browser, and pulls the sign-ready setAgentURI payload from the Concordium Agent Registry MCP.</p>
+    <div id="fetchError" class="error hidden"></div>
+    <dl>
+      <dt>Agent Card URL</dt><dd><code>https://govmind-gg3h.onrender.com/.well-known/agent-card.json</code></dd>
+      <dt>Old on-chain hash</dt><dd><code>66e242dcc38fcbc8993ed70fcebaeada4b82219f6fe31585e76b8ed904f58c77</code></dd>
+      <dt>New card hash</dt><dd><code id="newHash">not fetched yet</code></dd>
+      <dt>Contract</dt><dd><code>&lt;12802, 0&gt; (CIS-8004, testnet)</code></dd>
+      <dt>Receive name</dt><dd><code>CIS-8004.setAgentURI</code></dd>
+      <dt>Energy</dt><dd><code>30000</code></dd>
+      <dt>Amount</dt><dd><code>0 CCD</code></dd>
+      <dt>Parameter hex</dt><dd><code id="paramHex">not fetched yet</code></dd>
+    </dl>
+    <button id="fetchBtn" type="button" disabled>Fetch card &amp; build payload</button>
+  </section>
+
+  <section class="card">
+    <h2>3. Sign and send</h2>
+    <p>Your wallet will pop up for approval. Check it shows contract <code>&lt;12802, 0&gt;</code>, <code>CIS-8004.setAgentURI</code>, 0 CCD, testnet.</p>
+    <div id="signError" class="error hidden"></div>
+    <div id="signOk" class="ok hidden"></div>
+    <button id="signBtn" type="button" disabled>Sign and send</button>
+    <button id="copyHashBtn" type="button" class="hidden">Copy transaction hash</button>
+  </section>
+
+  <section class="card">
+    <h2>Payload (copyable)</h2>
+    <p>If the wallet rejects the transaction, send Muse the exact error message above, together with this payload.</p>
+    <pre id="payloadJson" class="mono">not fetched yet</pre>
+  </section>
+</main>
+
+<script src="./re-anchor.bundle.js" defer></script>
+</body>
+</html>
