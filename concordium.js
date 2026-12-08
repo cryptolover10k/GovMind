@@ -85,25 +85,33 @@ export function getAgentCard() {
     capabilities: { extensions: [] },
   };
   if (config.badge) {
-    // Verified by Concordium badge, A2A extension (docs-concordium badge page).
-    // tokenAddress is the agent NFT's CIS-2 token address (the badge string).
+    // Verified by Concordium badge, A2A extension — verbatim shape from
+    // GET /v1/get-badge-JSON/{badge}. All on-chain references are CAIP
+    // identifiers inside `params`; the legacy top-level `concordium` block
+    // is intentionally NOT added (docs: delete it when re-anchoring).
+    const chain = 'ccd:4221332d34e1694168c2a0c0b3fd0f27'; // testnet genesis prefix
     card.capabilities.extensions.push({
       uri: 'https://docs.concordium.com/a2a-extensions/concordium-badge/v1',
-      tokenAddress: config.badge,
-      owner: { account: config.ownerAccount || undefined },
-      contracts: {
-        cis8004: config.cis8004Contract || undefined,
-        cis8: config.cis8Contract || undefined,
+      description: 'Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry',
+      required: false,
+      params: {
+        tokenAddress: `${chain}/cis-2:${config.badge}`,
+        owner: { account: `${chain}:${config.ownerAccount}` },
+        agentWallet: `${chain}:${config.ownerAccount}`,
+        contracts: {
+          cis8004: `${chain}:12802.0`,
+          cis8: `${chain}:12801.0`,
+        },
+        verify: 'Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.',
+        verification: {
+          service: 'Concordium Agent Registry',
+          verifyUrl: `${config.mcpBaseUrl}/v1/badge-check/${encodeURIComponent(config.badge)}`,
+          mcp: `${config.mcpBaseUrl}/mcp`,
+          docs: 'https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html',
+        },
       },
-      verify: `${config.mcpBaseUrl}/v1/check-badge/${encodeURIComponent(config.badge)}`,
     });
-    card.concordium = {
-      network: config.network,
-      badge: config.badge,
-      ownerAccount: config.ownerAccount || undefined,
-      cis8004Contract: config.cis8004Contract || undefined,
-      cis8Contract: config.cis8Contract || undefined,
-    };
+    card.registrations = [{ agentId: 2020, agentRegistry: `${chain}:12802.0` }];
   }
   return card;
 }
