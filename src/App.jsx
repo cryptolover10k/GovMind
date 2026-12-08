@@ -114,27 +114,65 @@ function App() {
           // Arc's native balance IS USDC, but eth_getBalance returns it in the 18-decimal
           // "native view" (per Circle's Arc docs), distinct from the 6-decimal ERC-20 USDC
           // view at a separate contract address. Divide by 1e18 here, not 1e6.
-          const arcRpcUrl = import.meta.env.VITE_NETWORK_RPC_URL || 'https://rpc.testnet.arc.network';
-          const rpcRes = await fetch(arcRpcUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: "2.0",
-              method: "eth_getBalance",
-              params: [address, "latest"],
-              id: 1
-            })
-          });
-          const rpcData = await rpcRes.json();
-          if (rpcData.result) {
-            const balanceInWei = BigInt(rpcData.result);
-            const balanceInNative = Number(balanceInWei) / 1e18;
-            // Format to 1 decimal place (e.g. 30.4567 -> 30.4)
-            const formatted = (Math.floor(balanceInNative * 10) / 10).toString();
-            setWalletBalance(formatted);
+          // The primary Arc RPC has been unreliable, so try several public
+          // endpoints in order, then the Arc explorer API, instead of silently
+          // leaving the balance at 0 when one endpoint fails.
+          const rpcUrls = [
+            import.meta.env.VITE_NETWORK_RPC_URL,
+            'https://rpc.testnet.arc.network',
+            'https://rpc.testnet.arc.io',
+            'https://arc-testnet.drpc.org',
+            'https://arc-testnet-rpc.publicnode.com',
+          ].filter(Boolean)
+          let balanceLoaded = false
+          for (const arcRpcUrl of rpcUrls) {
+            try {
+              const rpcRes = await fetch(arcRpcUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  method: "eth_getBalance",
+                  params: [address, "latest"],
+                  id: 1
+                })
+              });
+              const rpcData = await rpcRes.json();
+              if (rpcData.result) {
+                const balanceInWei = BigInt(rpcData.result);
+                const balanceInNative = Number(balanceInWei) / 1e18;
+                // Format to 1 decimal place (e.g. 30.4567 -> 30.4)
+                const formatted = (Math.floor(balanceInNative * 10) / 10).toString();
+                setWalletBalance(formatted);
+                balanceLoaded = true;
+                break;
+              }
+            } catch (endpointErr) {
+              console.error("Balance RPC failed, trying next endpoint:", arcRpcUrl, endpointErr);
+            }
+          }
+          if (!balanceLoaded) {
+            // Last resort: the Arc explorer (Blockscout) API, which reports the
+            // same native USDC balance as coin_balance (18 decimals).
+            try {
+              const explorerRes = await fetch(`https://explorer.testnet.arc.io/api/v2/addresses/${address}`);
+              const explorerData = await explorerRes.json();
+              if (explorerData.coin_balance) {
+                const balanceInNative = Number(BigInt(explorerData.coin_balance)) / 1e18;
+                const formatted = (Math.floor(balanceInNative * 10) / 10).toString();
+                setWalletBalance(formatted);
+                balanceLoaded = true;
+              }
+            } catch (explorerErr) {
+              console.error("Balance explorer fallback failed:", explorerErr);
+            }
+          }
+          if (!balanceLoaded) {
+            setWalletError('Could not load your USDC balance — the Arc network check failed. Your funds are safe on-chain; please refresh and try again.');
           }
         } catch (rpcErr) {
           console.error("Failed to fetch Arc Network balance:", rpcErr);
+          setWalletError('Could not load your USDC balance — the Arc network check failed. Your funds are safe on-chain; please refresh and try again.');
         }
       } else {
         // No ARC-TESTNET wallet found - initiate creation challenge
