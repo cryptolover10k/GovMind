@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re-anchor GovMind's Agent Card — Concordium testnet</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b1220; color: #e6edf3; margin: 0; padding: 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p { color: #9fb0c3; line-height: 1.5; }
+  .warn { background: #3a2b00; border: 1px solid #b58900; color: #ffd866; padding: 12px 16px; border-radius: 10px; margin: 16px 0; }
+  .card { background: #111a2e; border: 1px solid #22314f; border-radius: 12px; padding: 20px; margin: 16px 0; }
+  .error { background: #3d1111; border: 1px solid #c0392b; color: #ffb3ab; padding: 12px 16px; border-radius: 10px; margin: 12px 0; white-space: pre-wrap; word-break: break-word; }
+  .ok { background: #0e2e1a; border: 1px solid #2e7d32; color: #a5d6a7; padding: 12px 16px; border-radius: 10px; margin: 12px 0; word-break: break-all; }
+  button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 16px; cursor: pointer; margin: 6px 6px 6px 0; }
+  button:disabled { background: #334155; cursor: not-allowed; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+  dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 12px 0; }
+  dt { color: #9fb0c3; } dd { margin: 0; word-break: break-all; }
+  a { color: #7fb3ff; }
+  .hidden { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "@concordium/web-sdk": "https://cdn.jsdelivr.net/npm/@concordium/web-sdk@12.1.0/+esm",
+    "@concordium/browser-wallet-api-helpers": "https://cdn.jsdelivr.net/npm/@concordium/browser-wallet-api-helpers@3.3.0/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <h1>Re-anchor GovMind&rsquo;s Agent Card</h1>
+  <p>GovMind&rsquo;s Agent Card changed after Agent <strong>#2020</strong> was registered, so the hash stored on-chain no longer matches the live card. This page fetches the live card, hashes it, and asks your Concordium wallet to sign one <strong>setAgentURI</strong> update that stores the new hash. Nothing is sent until you approve it in the wallet.</p>
+  <div class="warn"><strong>Temporary page.</strong> This page exists only to re-anchor the card. It will be removed from GovMind after the re-anchor. Do not link to it from the hackathon submission.</div>
+  <div class="warn">Concordium <strong>testnet</strong> only &mdash; desktop Chrome with the Concordium Browser Wallet extension. The extension does not work in a phone browser or inside the Muse app preview.</div>
+
+  <section class="card">
+    <h2>1. Connect your wallet</h2>
+    <p>Only the GovMind owner account can re-anchor the agent. Any other account will be refused.</p>
+    <div id="walletError" class="error hidden"></div>
+    <p>Expected owner account:<br><code id="owner">3gHvL9aScRwDAQyj27mBdQESDdyrMj5Qv8LdUwmsqtiS9V4Y3N</code></p>
+    <p>Connected account: <code id="connected">not connected</code></p>
+    <button id="connectBtn" type="button">Connect wallet</button>
+  </section>
+
+  <section class="card">
+    <h2>2. Fetch card &amp; build payload</h2>
+    <p>Fetches the live Agent Card, computes its SHA-256 in your browser, and pulls the sign-ready setAgentURI payload from the Concordium Agent Registry MCP.</p>
+    <div id="fetchError" class="error hidden"></div>
+    <dl>
+      <dt>Agent Card URL</dt><dd><code>https://govmind-gg3h.onrender.com/.well-known/agent-card.json</code></dd>
+      <dt>Old on-chain hash</dt><dd><code>66e242dcc38fcbc8993ed70fcebaeada4b82219f6fe31585e76b8ed904f58c77</code></dd>
+      <dt>New card hash</dt><dd><code id="newHash">not fetched yet</code></dd>
+      <dt>Contract</dt><dd><code>&lt;12802, 0&gt; (CIS-8004, testnet)</code></dd>
+      <dt>Receive name</dt><dd><code>CIS-8004.setAgentURI</code></dd>
+      <dt>Energy</dt><dd><code>30000</code></dd>
+      <dt>Amount</dt><dd><code>0 CCD</code></dd>
+      <dt>Parameter hex</dt><dd><code id="paramHex">not fetched yet</code></dd>
+    </dl>
+    <button id="fetchBtn" type="button" disabled>Fetch card &amp; build payload</button>
+  </section>
+
+  <section class="card">
+    <h2>3. Sign and send</h2>
+    <p>Your wallet will pop up for approval. Check it shows contract <code>&lt;12802, 0&gt;</code>, <code>CIS-8004.setAgentURI</code>, 0 CCD, testnet.</p>
+    <div id="signError" class="error hidden"></div>
+    <div id="signOk" class="ok hidden"></div>
+    <button id="signBtn" type="button" disabled>Sign and send</button>
+    <button id="copyHashBtn" type="button" class="hidden">Copy transaction hash</button>
+  </section>
+
+  <section class="card">
+    <h2>Payload (copyable)</h2>
+    <p>If the wallet rejects the transaction, send Muse the exact error message above, together with this payload.</p>
+    <pre id="payloadJson" class="mono">not fetched yet</pre>
+  </section>
+</main>
+
+<script type="module">
+const OWNER = '3gHvL9aScRwDAQyj27mBdQESDdyrMj5Qv8LdUwmsqtiS9V4Y3N';
+const BADGE = 'JyP9YByj6V5cPwGo5ED18';
+const CARD_URL = 'https://govmind-gg3h.onrender.com/.well-known/agent-card.json';
+const MCP = 'https://agent-registry-mcp.concordium.com';
+
+const $ = (id) => document.getElementById(id);
+const show = (el, msg) => { el.textContent = msg; el.classList.remove('hidden'); };
+const hide = (el) => el.classList.add('hidden');
+
+let provider = null;
+let account = null;
+let sdk = null;
+let payload = null; // { parameter_json, parameter_hex, suggested_energy, ... }
+let txHash = null;
+
+function hex(buf) {
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+$('connectBtn').addEventListener('click', async () => {
+  hide($('walletError'));
+  try {
+    const helpers = await import('@concordium/browser-wallet-api-helpers');
+    sdk = await import('@concordium/web-sdk');
+    provider = await helpers.detectConcordiumProvider();
+    if (!provider) throw new Error('No Concordium wallet found.');
+    account = await provider.connect();
+    if (account !== OWNER) {
+      $('connected').textContent = account;
+      throw new Error('Connected account ' + account + ' is not the GovMind owner account ' + OWNER + '. Switch accounts in the wallet and try again.');
+    }
+    $('connected').textContent = account;
+    $('fetchBtn').disabled = false;
+  } catch (e) {
+    show($('walletError'), 'No Concordium wallet found. This page needs the Concordium Browser Wallet extension in desktop Chrome. Install the Concordium Wallet extension, switch it to testnet, then reload this page. Error: ' + (e && e.message ? e.message : String(e)));
+  }
+});
+
+$('fetchBtn').addEventListener('click', async () => {
+  hide($('fetchError'));
+  $('fetchBtn').disabled = true;
+  try {
+    const cardRes = await fetch(CARD_URL);
+    if (!cardRes.ok) throw new Error('Failed to fetch Agent Card: HTTP ' + cardRes.status);
+    const cardBytes = new Uint8Array(await cardRes.arrayBuffer());
+    const hashBuf = await crypto.subtle.digest('SHA-256', cardBytes);
+    const newHash = hex(hashBuf);
+    $('newHash').textContent = newHash;
+    const url = MCP + '/v1/build-set-agent-uri/' + BADGE + '?network=testnet&metadata_hash_hex=' + newHash + '&sender=' + OWNER;
+    const payloadRes = await fetch(url);
+    if (!payloadRes.ok) throw new Error('Failed to build payload from MCP: HTTP ' + payloadRes.status + ' ' + (await payloadRes.text()));
+    payload = await payloadRes.json();
+    $('paramHex').textContent = payload.parameter_hex || '(none returned)';
+    $('payloadJson').textContent = JSON.stringify(payload, null, 2);
+    $('signBtn').disabled = false;
+  } catch (e) {
+    show($('fetchError'), 'Could not build the payload: ' + (e && e.message ? e.message : String(e)));
+  } finally {
+    $('fetchBtn').disabled = false;
+  }
+});
+
+$('signBtn').addEventListener('click', async () => {
+  hide($('signError')); hide($('signOk'));
+  $('signBtn').disabled = true;
+  try {
+    if (!provider || !account || !payload) throw new Error('Connect your wallet and fetch the payload first.');
+    const tx = await provider.sendTransaction(
+      account,
+      sdk.AccountTransactionType.Update,
+      {
+        amount: sdk.CcdAmount.fromMicroCcd(0n),
+        address: sdk.ContractAddress.create(12802, 0),
+        receiveName: sdk.ReceiveName.fromString('CIS-8004.setAgentURI'),
+        maxContractExecutionEnergy: sdk.Energy.create(30000n),
+      },
+      payload.parameter_json
+    );
+    txHash = typeof tx === 'string' ? tx : String(tx);
+    const link = 'https://ccdexplorer.io/testnet/transaction/' + txHash;
+    $('signOk').innerHTML = '';
+    $('signOk').appendChild(document.createTextNode('Sent! Transaction hash: ' + txHash + '  '));
+    const a = document.createElement('a');
+    a.href = link; a.textContent = 'View on CCDExplorer'; a.target = '_blank'; a.rel = 'noopener';
+    $('signOk').appendChild(a);
+    $('signOk').appendChild(document.createTextNode('  Please send this hash to Muse.'));
+    $('signOk').classList.remove('hidden');
+    $('copyHashBtn').classList.remove('hidden');
+  } catch (e) {
+    show($('signError'), 'The wallet did not send the transaction: ' + (e && e.message ? e.message : String(e)) + '. Please send Muse this exact error, together with the payload below.');
+  } finally {
+    $('signBtn').disabled = false;
+  }
+});
+
+$('copyHashBtn').addEventListener('click', async () => {
+  if (txHash) { try { await navigator.clipboard.writeText(txHash); } catch { /* clipboard unavailable */ } }
+});
+</script>
+</body>
+</html>
