@@ -53,9 +53,9 @@ export function AgentCard({ onNavigate }) {
         <div className="ai-card mt-6 rounded-xl p-4">
           <p className="text-sm font-semibold text-cyan-200">Verified by Concordium badge</p>
           <p className="mt-2 text-sm leading-6 text-slate-300">{badgeLabel}</p>
-          {status?.badge && (
+          {status?.badge?.configured && (
             <p className="mt-2 break-all font-mono text-xs text-slate-400">
-              Badge: {status.badge}
+              Badge: {status.badge.detail?.data?.token_address ?? ''} · {status.badge.status}
             </p>
           )}
           <p className="mt-2 text-xs text-slate-400">
